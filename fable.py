@@ -14,7 +14,9 @@ from spatialmath import SE3
 
 
 class Fable:
-    def __init__(self, robot_connected=True, camera_connected=True, camera_index=1):
+    def __init__(
+        self, robot_id, robot_connected=True, camera_connected=True, camera_index=1
+    ):
         ## Fable API
         self.api = api
         self.robot_connected = robot_connected
@@ -22,14 +24,15 @@ class Fable:
             self.api.setup(blocking=True)
             moduleids = self.api.discoverModules()
             for m in moduleids:
-                if m.strip() == "2Q7":
+                if robot_id is None:
+                    exit()
+                elif m.strip() == robot_id:
                     self.module = m
                     break
             if self.module is None:
-                print("No 2Q7 module found")
+                print("Module not found found")
                 exit()
             self.getMotorAngles()
-            print("Found modules: ", moduleids)
             print("Battery: ", self.getBattery())
 
         ## Camera
@@ -39,7 +42,10 @@ class Fable:
             if not self.camera.isOpened():
                 print("Cannot open camera")
                 exit()
-        ## IKPY
+
+        ## IKPY setup
+        # For some reason the base is seen as a joint and has to be disabled.
+        # That is why there are 4 values in the active_links_mask
         self.robot = Chain.from_urdf_file(
             "fable.urdf", active_links_mask=[False, True, True, True]
         )
